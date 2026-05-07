@@ -182,6 +182,22 @@ enum {
   OP_DFDIV        = 0x0085,
   OP_DFDIVI       = 0x0086,
 
+  /* ── stack push  (mem, mem) / (mem, imm) ──────────────────── */
+  OP_PUSH         = 0x0088,
+  OP_PUSHI        = 0x0089,
+  OP_PUSHW        = 0x008A,
+  OP_PUSHWI       = 0x008B,
+  OP_PUSHD        = 0x008C,
+  OP_PUSHDI       = 0x008D,
+  OP_PUSHQ        = 0x008E,
+  OP_PUSHQI       = 0x008F,
+
+  /* ── stack pop  (mem) ─────────────────────────────────────── */
+  OP_POP          = 0x0090,
+  OP_POPW         = 0x0091,
+  OP_POPD         = 0x0092,
+  OP_POPQ         = 0x0093,
+
   OP_COUNT,
 };
 

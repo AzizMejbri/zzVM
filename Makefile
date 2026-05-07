@@ -25,9 +25,9 @@ DEP_DIR     := $(BUILD_DIR)/dep
 
 # ─── Source Discovery ───────────────────────────────────────────────────────
 
-# Main entry point + all library sources
+# Main entry point + all library sources (excluding plugin/ which are standalone)
 MAIN_SRC    := vm.c
-LIB_SRCS    := $(shell find src -name '*.c' 2>/dev/null)
+LIB_SRCS    := $(shell find src -name '*.c' -not -path 'src/plugin/*' 2>/dev/null)
 TEST_SRCS   := $(shell find tests -name '*.c' 2>/dev/null)
 
 # Object files — library only (no main) for linking tests
@@ -179,6 +179,27 @@ $(BIN_DIR)/test_%: tests/%.c $(LIB_OBJS)
 	@mkdir -p $(dir $@)
 	@printf "$(CYAN)   Compiling$(RESET) $<\n"
 	@$(CC) $(CFLAGS_CUR) $< $(filter %.o,$^) -o $@ $(LIBS)
+
+# ─── TUI Debugger ────────────────────────────────────────────────────────────
+
+TUI_SRC     := src/plugin/tui.c
+TUI_BIN     := $(BIN_DIR)/tui
+TUI_OBJ     := $(OBJ_DIR)/src/plugin/tui.o
+
+$(TUI_BIN): $(TUI_SRC) $(LIB_OBJS)
+	@mkdir -p $(dir $@) $(dir $(TUI_OBJ))
+	@printf "$(CYAN)   Compiling$(RESET) $<\n"
+	@$(CC) $(CFLAGS_CUR) -c $< -o $(TUI_OBJ)
+	@printf "$(CYAN)    Linking$(RESET) $(notdir $@)\n"
+	@$(CC) $(LDFLAGS_CUR) $(LIB_OBJS) $(TUI_OBJ) -o $@ $(LIBS) -lncursesw
+
+tui: $(TUI_BIN)
+	@printf "$(GREEN)$(BOLD)    Finished$(RESET) tui debugger\n"
+
+run-tui: $(TUI_BIN)
+	@$(TUI_BIN) $(ARGS)
+
+.PHONY: tui run-tui
 
 # ─── Clean ──────────────────────────────────────────────────────────────────
 

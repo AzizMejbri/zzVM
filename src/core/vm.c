@@ -5,6 +5,7 @@
 
 int vm_init(struct zzvm* vm, ptr entry){
   vm->ip = entry;
+  vm->sp = STACK_MEM_SIZE;
   return 0;
 }
 

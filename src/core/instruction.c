@@ -140,6 +140,18 @@ static const char *names[OP_COUNT] = {
   [OP_DFMULI]  = "dfmuli",
   [OP_DFDIV]   = "dfdiv",
   [OP_DFDIVI]  = "dfdivi",
+  [OP_PUSH]    = "push",
+  [OP_PUSHI]   = "pushi",
+  [OP_PUSHW]   = "pushw",
+  [OP_PUSHWI]  = "pushwi",
+  [OP_PUSHD]   = "pushd",
+  [OP_PUSHDI]  = "pushdi",
+  [OP_PUSHQ]   = "pushq",
+  [OP_PUSHQI]  = "pushqi",
+  [OP_POP]     = "pop",
+  [OP_POPW]    = "popw",
+  [OP_POPD]    = "popd",
+  [OP_POPQ]    = "popq",
 };
 
 const char *opcode_name(word opcode) {
@@ -446,6 +458,127 @@ int instr_exec(struct zzvm *vm) {
   TEST_MM(TESTQ,  qword, dread_qword,  64)
   TEST_MI(TESTQI, qword, dread_qword,  64)
 
+  /* ── stack push  (mem) / (imm) ──────────────────────────── */
+  case OP_PUSH: {
+    if (vm->sp < 1) { vm->flags |= FLAG_HLT; return 1; }
+    byte val = dread_byte(vm, instr.op1);
+    vm->sp -= 1;
+    vm->stack_mem[vm->sp] = val;
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHI: {
+    if (vm->sp < 1) { vm->flags |= FLAG_HLT; return 1; }
+    byte val = (byte)(instr.op2);
+    vm->sp -= 1;
+    vm->stack_mem[vm->sp] = val;
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHW: {
+    if (vm->sp < 2) { vm->flags |= FLAG_HLT; return 1; }
+    word val = dread_word(vm, instr.op1);
+    vm->sp -= 2;
+    vm->stack_mem[vm->sp]     = (byte)(val & 0xff);
+    vm->stack_mem[vm->sp + 1] = (byte)((val >> 8) & 0xff);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHWI: {
+    if (vm->sp < 2) { vm->flags |= FLAG_HLT; return 1; }
+    word val = (word)(instr.op2);
+    vm->sp -= 2;
+    vm->stack_mem[vm->sp]     = (byte)(val & 0xff);
+    vm->stack_mem[vm->sp + 1] = (byte)((val >> 8) & 0xff);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHD: {
+    if (vm->sp < 4) { vm->flags |= FLAG_HLT; return 1; }
+    dword val = dread_dword(vm, instr.op1);
+    vm->sp -= 4;
+    vm->stack_mem[vm->sp]     = (byte)(val & 0xff);
+    vm->stack_mem[vm->sp + 1] = (byte)((val >> 8) & 0xff);
+    vm->stack_mem[vm->sp + 2] = (byte)((val >> 16) & 0xff);
+    vm->stack_mem[vm->sp + 3] = (byte)((val >> 24) & 0xff);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHDI: {
+    if (vm->sp < 4) { vm->flags |= FLAG_HLT; return 1; }
+    dword val = (dword)(instr.op2);
+    vm->sp -= 4;
+    vm->stack_mem[vm->sp]     = (byte)(val & 0xff);
+    vm->stack_mem[vm->sp + 1] = (byte)((val >> 8) & 0xff);
+    vm->stack_mem[vm->sp + 2] = (byte)((val >> 16) & 0xff);
+    vm->stack_mem[vm->sp + 3] = (byte)((val >> 24) & 0xff);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHQ: {
+    if (vm->sp < 8) { vm->flags |= FLAG_HLT; return 1; }
+    qword val = dread_qword(vm, instr.op1);
+    vm->sp -= 8;
+    vm->stack_mem[vm->sp]     = (byte)(val & 0xff);
+    vm->stack_mem[vm->sp + 1] = (byte)((val >> 8) & 0xff);
+    vm->stack_mem[vm->sp + 2] = (byte)((val >> 16) & 0xff);
+    vm->stack_mem[vm->sp + 3] = (byte)((val >> 24) & 0xff);
+    vm->stack_mem[vm->sp + 4] = (byte)((val >> 32) & 0xff);
+    vm->stack_mem[vm->sp + 5] = (byte)((val >> 40) & 0xff);
+    vm->stack_mem[vm->sp + 6] = (byte)((val >> 48) & 0xff);
+    vm->stack_mem[vm->sp + 7] = (byte)((val >> 56) & 0xff);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_PUSHQI: {
+    if (vm->sp < 8) { vm->flags |= FLAG_HLT; return 1; }
+    qword val = instr.op2;
+    vm->sp -= 8;
+    vm->stack_mem[vm->sp]     = (byte)(val & 0xff);
+    vm->stack_mem[vm->sp + 1] = (byte)((val >> 8) & 0xff);
+    vm->stack_mem[vm->sp + 2] = (byte)((val >> 16) & 0xff);
+    vm->stack_mem[vm->sp + 3] = (byte)((val >> 24) & 0xff);
+    vm->stack_mem[vm->sp + 4] = (byte)((val >> 32) & 0xff);
+    vm->stack_mem[vm->sp + 5] = (byte)((val >> 40) & 0xff);
+    vm->stack_mem[vm->sp + 6] = (byte)((val >> 48) & 0xff);
+    vm->stack_mem[vm->sp + 7] = (byte)((val >> 56) & 0xff);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+
+  /* ── stack pop  (mem) ──────────────────────────────────── */
+  case OP_POP: {
+    if (vm->sp + 1 > STACK_MEM_SIZE) { vm->flags |= FLAG_HLT; return 1; }
+    byte val = vm->stack_mem[vm->sp];
+    vm->sp += 1;
+    dwrite_byte(vm, instr.op1, val);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_POPW: {
+    if (vm->sp + 2 > STACK_MEM_SIZE) { vm->flags |= FLAG_HLT; return 1; }
+    word val = (word)vm->stack_mem[vm->sp]
+             | ((word)vm->stack_mem[vm->sp + 1] << 8);
+    vm->sp += 2;
+    dwrite_word(vm, instr.op1, val);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_POPD: {
+    if (vm->sp + 4 > STACK_MEM_SIZE) { vm->flags |= FLAG_HLT; return 1; }
+    dword val = (dword)vm->stack_mem[vm->sp]
+              | ((dword)vm->stack_mem[vm->sp + 1] << 8)
+              | ((dword)vm->stack_mem[vm->sp + 2] << 16)
+              | ((dword)vm->stack_mem[vm->sp + 3] << 24);
+    vm->sp += 4;
+    dwrite_dword(vm, instr.op1, val);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+  case OP_POPQ: {
+    if (vm->sp + 8 > STACK_MEM_SIZE) { vm->flags |= FLAG_HLT; return 1; }
+    qword val = (qword)vm->stack_mem[vm->sp]
+              | ((qword)vm->stack_mem[vm->sp + 1] << 8)
+              | ((qword)vm->stack_mem[vm->sp + 2] << 16)
+              | ((qword)vm->stack_mem[vm->sp + 3] << 24)
+              | ((qword)vm->stack_mem[vm->sp + 4] << 32)
+              | ((qword)vm->stack_mem[vm->sp + 5] << 40)
+              | ((qword)vm->stack_mem[vm->sp + 6] << 48)
+              | ((qword)vm->stack_mem[vm->sp + 7] << 56);
+    vm->sp += 8;
+    dwrite_qword(vm, instr.op1, val);
+    vm->ip = instr_next(vm->ip); return 0;
+  }
+
   /* ── float arithmetic  (mem,mem) / (mem,imm) ──────────── */
   case OP_FADD: {
     dword _a = dread_dword(vm, instr.op1);
@@ -563,7 +696,6 @@ int instr_exec(struct zzvm *vm) {
   }
 
   default:
-    printf("\e[31mERROR: Instruction %X %lX %lX invalid due to invalid OP_CODE: %X\e[m\n", instr.opcode, instr.op1, instr.op2, instr.opcode);
     return -1;
   }
   return -1;

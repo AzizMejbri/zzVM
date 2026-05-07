@@ -7,7 +7,9 @@
 struct zzvm {
   byte code_mem[CODE_MEM_SIZE];
   byte data_mem[DATA_MEM_SIZE];
+  byte stack_mem[STACK_MEM_SIZE];
   qword ip;
+  qword sp;
   qword flags;
 };
 
